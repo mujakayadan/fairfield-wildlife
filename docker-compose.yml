@@ -1,0 +1,37 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - FWSA_DB_PATH=/app/data/wildlife.db
+      - FWSA_MEDIA_DIR=/app/media
+      - FWSA_DETECTOR_BACKEND=onnx
+      - FWSA_MODEL_PATH=/app/models/best.onnx
+      - FWSA_CORS_ORIGINS=http://localhost:3000
+    volumes:
+      - backend_data:/app/data
+      - backend_media:/app/media
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  backend_data:
+  backend_media:

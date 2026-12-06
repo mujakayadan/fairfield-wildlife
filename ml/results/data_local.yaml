@@ -1,0 +1,11 @@
+path: D:\Codes\wildlife\Fairfiled_Wildlife_Detector_YOLO\Fairfield_Wildlife_Detector-3
+train: train/images
+val: valid/images
+test: test/images
+nc: 5
+names:
+- bobcat
+- deer
+- opossum
+- raccoon
+- squirrel

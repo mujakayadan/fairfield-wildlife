@@ -1,0 +1,27 @@
+\section{System Architecture (v2)}
+\label{sec:architecture}
+
+To replace the fragmented legacy scripts (a Streamlit script with hardcoded confidence thresholds and an Express/MySQL prototype using raw SQL string concatenation and random city generation), \textit{Fairfield Wildlife Surveillance v2} adopts a decoupled three-tier architecture: (1)~an edge-capable inference and tracking engine, (2)~an asynchronous FastAPI + SQLite backend with real-time alerting, and (3)~a Next.js human-in-the-loop (HITL) operator dashboard.
+
+\subsection{Detection and ByteTrack Event Deduplication}
+Incoming images and video streams are processed by a unified detector abstraction supporting ONNX Runtime (\texttt{best.onnx}) for lightweight CPU deployment and Ultralytics PyTorch (\texttt{model.pt}) as an optional backend. Raw bounding-box predictions are filtered at a user-configurable confidence threshold $\tau_{\text{conf}} \in [0.10, 0.95]$ (default $0.45$, aligned with the validation $F_1$-optimal operating point).
+
+For video uploads and continuous streams, frame-level detections are passed through \texttt{supervision}'s implementation of ByteTrack~\cite{zhang2022bytetrack}. Rather than logging a database sighting on every frame---which would overcount a stationary deer or raccoon across dozens of frames---ByteTrack assigns persistent track IDs across consecutive frames. The pipeline logs one sighting event per unique track ID, records the peak confidence and species label, annotates frames with \texttt{BoxAnnotator}, and writes event-triggered snapshots or video clips under \texttt{/media/} only when at least one target animal is detected.
+
+\subsection{FastAPI Backend and Spatial Station Registry}
+The backend is implemented in Python ($\ge 3.12$) using FastAPI, Pydantic v2, and \texttt{aiosqlite} with parameterized SQL queries exclusively. On startup, the database seeds three real Fairfield, Iowa monitoring stations with geographic coordinates: \textit{Waterworks Park}, \textit{Jefferson County Park}, and \textit{Chautauqua Park}, replacing the randomized city strings of the 2023 prototype. Key REST and streaming endpoints include:
+\begin{itemize}
+    \item \texttt{GET /health}: Reports service readiness, model load state, and active detector backend.
+    \item \texttt{GET/POST /api/cameras}: Lists registered Fairfield monitoring stations and registers new camera nodes.
+    \item \texttt{POST /api/detect/image} and \texttt{POST /api/detect/video}: Execute single-frame or ByteTrack-deduplicated video inference, returning bounding boxes, unique track counts, inference latency ($\mathrm{ms}$), and media URLs.
+    \item \texttt{GET /api/sightings} and \texttt{PATCH /api/sightings/$\{$id$\}$/verify}: Support filtered retrieval by species, camera station, and verification state, as well as operator confirmation or rejection.
+    \item \texttt{GET /api/stats/summary} and \texttt{GET /api/alerts/stream}: Provide aggregated species/station counts and a Server-Sent Events (SSE) stream pushing real-time sighting notifications to connected clients.
+\end{itemize}
+
+\subsection{Next.js Human-in-the-Loop Dashboard}
+The frontend is built with Next.js (App Router, TypeScript, Tailwind CSS) and organized into three operational views:
+\begin{enumerate}
+    \item \textbf{Live Surveillance \& Inference Lab:} Enables image/video upload, interactive confidence threshold adjustment, station selection, annotated media inspection, and a live SSE alert feed.
+    \item \textbf{Sightings \& HITL Review:} Presents a filterable sighting ledger with one-click \textit{Confirm} and \textit{Reject} controls (\texttt{PATCH /api/sightings/\{id\}/verify}). Because web-trained detectors exhibit elevated background false positives---most notably on squirrels---human verification prevents spurious detections from polluting ecological statistics and creates labeled hard-negative examples for future retraining.
+    \item \textbf{Analytics \& Camera Network:} Visualizes species breakdowns, verification status ratios (verified, rejected, unreviewed), and station-level activity across Fairfield, IA, with support for adding new camera nodes.
+\end{enumerate}
