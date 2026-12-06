@@ -8,7 +8,6 @@ Whereas the 2023 report only presented training and validation plots, we evaluat
 \centering
 \caption{Held-Out Test Set ($n=243$ Images, $293$ Instances) Performance}
 \label{tab:test_metrics}
-\resizebox{\columnwidth}{!}{%
 \begin{tabular}{llccccc}
 \hline
 \textbf{Backend} & \textbf{Class} & \textbf{P} & \textbf{R} & \textbf{F1} & \textbf{mAP@50} & \textbf{mAP@50:95} \\
@@ -29,15 +28,14 @@ ONNX (800) & Squirrel & 0.954 & 0.913 & 0.933 & 0.959 & 0.677 \\
 \cline{2-7}
  & \textbf{Overall} & \textbf{0.922} & \textbf{0.888} & \textbf{0.905} & \textbf{0.925} & \textbf{0.656} \\
 \hline
-\end{tabular}%
-}
+\end{tabular}
 \end{table}
 
 Both exports generalize consistently to the held-out test set: PyTorch achieves $\mathrm{mAP}@50 = 0.932$ and $\mathrm{mAP}@50{:}95 = 0.687$ ($F_1 = 0.902$), while ONNX achieves $\mathrm{mAP}@50 = 0.925$, $\mathrm{mAP}@50{:}95 = 0.656$, and slightly higher $F_1$ ($0.905$) due to higher recall ($0.888$ vs.\ $0.869$). Across classes, \textit{raccoon} and \textit{squirrel} achieve the strongest test $\mathrm{mAP}@50$ ($0.961$/$0.973$ PyTorch; $0.948$/$0.959$ ONNX), whereas \textit{opossum} exhibits the lowest $\mathrm{mAP}@50{:}95$ ($0.595$ PyTorch; $0.553$ ONNX), consistent with its smaller test bounding-box scale (median area $0.248$ vs.\ $0.455$ overall).
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{test_confusion_matrix.pdf}
+\includegraphics[width=0.78\textwidth]{test_confusion_matrix.pdf}
 \caption{Held-out test-set confusion matrix ($n=243$ images) comparing ground-truth and predicted classes, including background false positives.}
 \label{fig:confusion_matrix}
 \end{figure}
@@ -51,7 +49,6 @@ To assess suitability for CPU-only municipal edge nodes, we benchmarked batch-1 
 \centering
 \caption{Batch-1 CPU Inference Latency ($100$ Samples, 2-vCPU Host)}
 \label{tab:latency}
-\resizebox{\columnwidth}{!}{%
 \begin{tabular}{lcccc}
 \hline
 \textbf{Runtime / Mode} & \textbf{Input} & \textbf{Mean (ms)} & \textbf{p95 (ms)} & \textbf{FPS} \\
@@ -63,13 +60,12 @@ ONNX Runtime (raw)     & $800\times 800$ & \textbf{66.39} & \textbf{68.96} & \te
 Ultralytics PyTorch    & $640\times 640$ & 73.18  & 102.55 & 13.66 \\
 Ultralytics ONNX       & $800\times 800$ & 95.10  & 106.97 & 10.52 \\
 \hline
-\end{tabular}%
-}
+\end{tabular}
 \end{table}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{latency_comparison.pdf}
+\includegraphics[width=0.85\textwidth]{latency_comparison.pdf}
 \caption{Batch-1 CPU inference latency comparison between PyTorch and ONNX Runtime across raw forward pass and Ultralytics wrapper modes.}
 \label{fig:latency}
 \end{figure}
