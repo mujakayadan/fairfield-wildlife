@@ -1,0 +1,55 @@
+\documentclass[twocolumn,10pt]{article}
+
+\setlength{\topmargin}{-0.55in}
+\setlength{\textheight}{9.4in}
+\setlength{\oddsidemargin}{-0.35in}
+\setlength{\evensidemargin}{-0.35in}
+\setlength{\textwidth}{7.2in}
+\setlength{\columnsep}{0.22in}
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+
+% IEEE-style Roman section numbering and compact spacing
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{\z@}{-1.5ex \@plus -0.5ex \@minus -.2ex}{0.8ex \@plus.2ex}{\normalfont\normalsize\bfseries\centering\MakeUppercase}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}{-1.2ex \@plus -0.4ex \@minus -.2ex}{0.5ex \@plus.2ex}{\normalfont\normalsize\itshape}}
+\makeatother
+
+\begin{document}
+
+\title{\textbf{Fairfield Wildlife Surveillance: Event-Triggered Edge Detection, Multi-Object Deduplication, and Human-in-the-Loop Verification}}
+
+\author{
+Muja Kayadan, Sahana Cidambi, and Rana Badawy\\
+\textit{Department of Computer Science, Maharishi International University}\\
+Fairfield, Iowa, USA
+}
+\date{}
+
+\maketitle
+
+\begin{abstract}
+Automated camera-trap and roadside wildlife surveillance systems reduce the manual review burden and storage overhead of continuous video monitoring, yet naive object-detection prototypes suffer from frame-level duplicate logging, uncalibrated confidence thresholds, dataset domain gaps, and false-positive drift. In this paper, we present \textit{Fairfield Wildlife Surveillance}, an end-to-end, event-triggered wildlife monitoring system targeting five ecologically and locally relevant Iowa species (\textit{bobcat}, \textit{deer}, \textit{opossum}, \textit{raccoon}, and \textit{squirrel}) across real monitoring stations in Fairfield, Iowa (Waterworks Park, Jefferson County Park, and Chautauqua Park). We audit the 5,836-image Fairfield Wildlife Detector dataset across its training ($n=5,106$), validation ($n=487$), and previously unreported held-out test ($n=243$) splits, diagnosing class imbalance, web-scraped domain gaps, and the \texttt{close\_mosaic} training dynamic that governs late-epoch loss reduction. We modernize the legacy prototype into a production-ready architecture combining ONNX Runtime / Ultralytics YOLOv8s inference, Supervision ByteTrack multi-object deduplication, a FastAPI + SQLite backend with Server-Sent Events (SSE) alerting, and a Next.js human-in-the-loop verification dashboard designed to filter background false positives such as spurious squirrel detections. Finally, we report held-out test-set detection performance and CPU inference latency benchmarks comparing PyTorch and ONNX Runtime deployment.
+\end{abstract}
+
+\noindent\textbf{\textit{Index Terms---}}wildlife surveillance, camera trap, object detection, YOLOv8, ONNX Runtime, ByteTrack, human-in-the-loop, edge computing.
+
+\input{sections/01_introduction}
+\input{sections/02_related_work}
+\input{sections/03_dataset_and_training}
+\input{sections/04_system_architecture}
+\input{sections/05_evaluation_and_discussion}
+\input{sections/06_conclusion}
+
+\bibliographystyle{ieeetr}
+\bibliography{references}
+
+\end{document}

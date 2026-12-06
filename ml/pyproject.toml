@@ -1,0 +1,15 @@
+[project]
+name = "fairfield-wildlife-ml"
+version = "0.1.0"
+description = "Dataset audit, held-out test evaluation, and latency benchmarking for Fairfield Wildlife Detector"
+requires-python = ">=3.11"
+dependencies = [
+    "ultralytics",
+    "onnxruntime",
+    "onnx",
+    "matplotlib",
+    "pillow",
+    "imagehash",
+    "numpy",
+    "pyyaml",
+]

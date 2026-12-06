@@ -1,0 +1,47 @@
+\section{Dataset Audit and Training Dynamics}
+\label{sec:dataset_training}
+
+\subsection{Dataset Composition, Imbalance, and Split Audit}
+The Fairfield Wildlife Detector dataset (Roboflow v3, CC~BY~4.0)~\cite{fairfield_dataset_roboflow} targets five mammal classes: \textit{bobcat}, \textit{deer}, \textit{opossum}, \textit{raccoon}, and \textit{squirrel}. Base images were collected from Kaggle, Google Images, and MS~COCO~2017~\cite{lin2014coco} ($2,430$ source images: $341$ bobcat, $380$ deer, $326$ opossum, $339$ raccoon, and $1,044$ squirrel) and annotated in Roboflow. Applying $3\times$ training augmentation (50\% horizontal flip, $\pm 29^\circ$ rotation, and $\pm 23\%$ brightness) yielded $5,836$ total images and $6,821$ bounding-box annotations across training ($5,106$ images / $5,984$ boxes), validation ($487$ / $544$), and held-out test ($243$ / $293$) splits (Table~\ref{tab:dataset_splits} and Fig.~\ref{fig:class_dist}).
+
+\begin{table}[t]
+\centering
+\caption{Per-Split Bounding-Box Instance Counts and Image Totals}
+\label{tab:dataset_splits}
+\begin{tabular}{lrrr}
+\hline
+\textbf{Class / Metric} & \textbf{Train} & \textbf{Valid} & \textbf{Test} \\
+\hline
+Bobcat (boxes)   & 759   & 69  & 41  \\
+Deer (boxes)     & 1,076 & 82  & 52  \\
+Opossum (boxes)  & 918   & 79  & 58  \\
+Raccoon (boxes)  & 903   & 75  & 38  \\
+Squirrel (boxes) & 2,328 & 239 & 104 \\
+\hline
+Total Boxes      & 5,984 & 544 & 293 \\
+Total Images     & 5,106 & 487 & 243 \\
+Median Box Area  & 0.539 & 0.453 & 0.455 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{class_distribution.pdf}
+\caption{Per-split class instance distribution across the 5,836-image Fairfield Wildlife Detector dataset, highlighting the $2.5$--$3.1\times$ over-representation of \textit{squirrel} annotations.}
+\label{fig:class_dist}
+\end{figure}
+
+Our automated audit (\texttt{ml/analyze\_dataset.py}) reveals three structural characteristics:
+\begin{itemize}
+    \item \textbf{Severe Class Imbalance:} Squirrels account for $38.9\%$ of training boxes ($2,328 / 5,984$) and $43.9\%$ of validation boxes ($239 / 544$). In the legacy validation confusion matrix, this imbalance coincided with a $0.43$ background false-positive rate for squirrels ($0.46$ on training), where textured foliage and tree bark were frequently misclassified as squirrels.
+    \item \textbf{Scale and Domain Gap:} Normalized bounding-box areas are heavily skewed toward close-up portraits: $92.2\%$ of training boxes ($5,518 / 5,984$) and $89.4\%$ of test boxes ($262 / 293$) occupy $\ge 10\%$ of the image area (median $0.539$ in train, $0.455$ in test). Because source images were predominantly gathered from web searches and MS~COCO rather than stationary field camera traps, they under-represent distant small targets, nocturnal monochrome infrared (IR) illumination, and empty background frames (only $9$ empty-label images exist in train, and $0$ in valid/test).
+    \item \textbf{Cross-Split Leakage Audit:} Exact SHA-256 hashing confirms zero byte-identical duplicates within or across splits. Perceptual hashing (pHash) identifies $30$ exact pHash duplicates within the training split (attributable to near-identical augmentations) and minimal cross-split overlap: $3$ exact and $4$ near ($\le 4$-bit Hamming distance) pHash matches between train and validation, $1$ exact and $1$ near match between train and test, and $0$ between validation and test. Thus, held-out test leakage is negligible ($<1\%$).
+\end{itemize}
+
+\subsection{Training Configuration and \texttt{close\_mosaic} Dynamics}
+The primary detector is an Ultralytics YOLOv8s model~\cite{jocher2023yolov8} initialized from COCO-pretrained weights and trained for $25$ epochs at input resolution $800 \times 800$ with batch size $16$, SGD/auto optimizer ($\mathrm{lr}_0 = 0.01$, $\mathrm{lrf} = 0.01$, momentum $0.937$, weight decay $5\times 10^{-4}$, $3.0$ warmup epochs), and Mosaic probability $1.0$. Crucially, the training configuration sets \texttt{close\_mosaic = 10}, disabling Mosaic composition during the final $10$ epochs (epochs $16$--$25$).
+
+In the 2023 technical report, the sharp reduction in classification loss and concurrent jump in validation $\mathrm{mAP}$ at epoch~$16$ were misattributed to ``memorization'' or the end of Albumentations. Inspecting the per-epoch training log (\texttt{results.csv}) confirms the true mechanism: between epoch~$15$ and epoch~$16$, training classification loss drops from $0.8338$ to $0.6154$ and validation classification loss drops from $0.8188$ to $0.7044$, while validation $\mathrm{mAP}@50$ rises from $0.8808$ to $0.8960$ and $\mathrm{mAP}@50{:}95$ rises from $0.5798$ to $0.6010$. Disabling Mosaic shifts the input distribution from four-image stitched composites back to uncropped single-scene images, allowing the bounding-box regression and classification heads to fine-tune on natural object scales. By epoch~$25$, the model reaches validation precision $0.9122$, recall $0.8921$, $\mathrm{mAP}@50 = 0.9343$, and $\mathrm{mAP}@50{:}95 = 0.6811$.
+
+Note that the legacy report erroneously described $\mathrm{mAP}@50 = 93.4\%$ as ``accuracy at $50\%$ confidence'' and $\mathrm{mAP}@50{:}95$ as ``accuracy between $50$--$95\%$ confidence.'' In standard COCO object detection evaluation, $\mathrm{mAP}@50$ denotes mean Average Precision evaluated at an Intersection-over-Union (IoU) threshold of $0.50$, and $\mathrm{mAP}@50{:}95$ denotes the mean across IoU thresholds from $0.50$ to $0.95$ in steps of $0.05$---independent of a single confidence-score cutoff.

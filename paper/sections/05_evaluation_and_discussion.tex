@@ -1,0 +1,78 @@
+\section{Evaluation and Discussion}
+\label{sec:evaluation}
+
+\subsection{Held-Out Test-Set Detection Performance}
+Whereas the 2023 report only presented training and validation plots, we evaluate both the exported PyTorch weights (\texttt{model.pt}, $21.48\,\mathrm{MB}$, evaluated at $640\times 640$) and the native-resolution ONNX export (\texttt{best.onnx}, $42.74\,\mathrm{MB}$, $800\times 800$) on the held-out test split ($n=243$ images, $293$ ground-truth instances). Table~\ref{tab:test_metrics} summarizes overall and per-class results.
+
+\begin{table}[t]
+\centering
+\caption{Held-Out Test Set ($n=243$ Images, $293$ Instances) Performance}
+\label{tab:test_metrics}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llccccc}
+\hline
+\textbf{Backend} & \textbf{Class} & \textbf{P} & \textbf{R} & \textbf{F1} & \textbf{mAP@50} & \textbf{mAP@50:95} \\
+\hline
+PyTorch (640) & Bobcat   & 0.931 & 0.878 & 0.904 & 0.926 & 0.727 \\
+PyTorch (640) & Deer     & 0.936 & 0.846 & 0.889 & 0.882 & 0.644 \\
+PyTorch (640) & Opossum  & 0.909 & 0.857 & 0.882 & 0.917 & 0.595 \\
+PyTorch (640) & Raccoon  & 0.979 & 0.868 & 0.920 & 0.961 & 0.755 \\
+PyTorch (640) & Squirrel & 0.939 & 0.894 & 0.916 & 0.973 & 0.715 \\
+\cline{2-7}
+ & \textbf{Overall} & \textbf{0.939} & \textbf{0.869} & \textbf{0.902} & \textbf{0.932} & \textbf{0.687} \\
+\hline
+ONNX (800) & Bobcat   & 0.919 & 0.878 & 0.898 & 0.915 & 0.717 \\
+ONNX (800) & Deer     & 0.915 & 0.846 & 0.879 & 0.880 & 0.608 \\
+ONNX (800) & Opossum  & 0.880 & 0.879 & 0.879 & 0.922 & 0.553 \\
+ONNX (800) & Raccoon  & 0.945 & 0.921 & 0.933 & 0.948 & 0.727 \\
+ONNX (800) & Squirrel & 0.954 & 0.913 & 0.933 & 0.959 & 0.677 \\
+\cline{2-7}
+ & \textbf{Overall} & \textbf{0.922} & \textbf{0.888} & \textbf{0.905} & \textbf{0.925} & \textbf{0.656} \\
+\hline
+\end{tabular}%
+}
+\end{table}
+
+Both exports generalize consistently to the held-out test set: PyTorch achieves $\mathrm{mAP}@50 = 0.932$ and $\mathrm{mAP}@50{:}95 = 0.687$ ($F_1 = 0.902$), while ONNX achieves $\mathrm{mAP}@50 = 0.925$, $\mathrm{mAP}@50{:}95 = 0.656$, and slightly higher $F_1$ ($0.905$) due to higher recall ($0.888$ vs.\ $0.869$). Across classes, \textit{raccoon} and \textit{squirrel} achieve the strongest test $\mathrm{mAP}@50$ ($0.961$/$0.973$ PyTorch; $0.948$/$0.959$ ONNX), whereas \textit{opossum} exhibits the lowest $\mathrm{mAP}@50{:}95$ ($0.595$ PyTorch; $0.553$ ONNX), consistent with its smaller test bounding-box scale (median area $0.248$ vs.\ $0.455$ overall).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{test_confusion_matrix.pdf}
+\caption{Held-out test-set confusion matrix ($n=243$ images) comparing ground-truth and predicted classes, including background false positives.}
+\label{fig:confusion_matrix}
+\end{figure}
+
+Figure~\ref{fig:confusion_matrix} shows the held-out test confusion matrix. Inter-species confusion among the five target classes is minimal (at most $1$--$2$ misclassifications per pair). Instead, the dominant error mode at low confidence thresholds is background false positives (unlabeled background regions predicted as animals), reinforcing the necessity of our confidence-threshold calibration ($\tau_{\text{conf}} = 0.45$ default) and human-in-the-loop verification workflow.
+
+\subsection{CPU Inference Latency Benchmark}
+To assess suitability for CPU-only municipal edge nodes, we benchmarked batch-1 CPU inference over $100$ iterations on a 2-vCPU Windows~11 Intel64 host (PyTorch~$2.15.0\text{+cpu}$, ONNX Runtime~$1.32.0$). As shown in Table~\ref{tab:latency} and Fig.~\ref{fig:latency}, at matched $800\times 800$ input resolution, raw ONNX Runtime forward inference averages $66.39\,\mathrm{ms}$ ($15.06\,\mathrm{FPS}$) versus $234.13\,\mathrm{ms}$ ($4.27\,\mathrm{FPS}$) for PyTorch---a \textbf{$3.53\times$ speedup} with much tighter tail latency ($p_{95} = 68.96\,\mathrm{ms}$ vs.\ $250.55\,\mathrm{ms}$). Under the full Ultralytics Python wrapper, PyTorch at $640\times 640$ averages $73.18\,\mathrm{ms}$ ($13.66\,\mathrm{FPS}$) compared to $95.10\,\mathrm{ms}$ ($10.52\,\mathrm{FPS}$) for $800\times 800$ ONNX due to the $1.56\times$ pixel-count difference and wrapper overhead. Consequently, our FastAPI backend invokes \texttt{onnxruntime} directly on $800\times 800$ tensors without requiring PyTorch at runtime.
+
+\begin{table}[t]
+\centering
+\caption{Batch-1 CPU Inference Latency ($100$ Samples, 2-vCPU Host)}
+\label{tab:latency}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\hline
+\textbf{Runtime / Mode} & \textbf{Input} & \textbf{Mean (ms)} & \textbf{p95 (ms)} & \textbf{FPS} \\
+\hline
+PyTorch (raw forward)  & $800\times 800$ & 234.13 & 250.55 & 4.27  \\
+PyTorch (raw forward)  & $640\times 640$ & 148.80 & 161.74 & 6.72  \\
+ONNX Runtime (raw)     & $800\times 800$ & \textbf{66.39} & \textbf{68.96} & \textbf{15.06} \\
+\hline
+Ultralytics PyTorch    & $640\times 640$ & 73.18  & 102.55 & 13.66 \\
+Ultralytics ONNX       & $800\times 800$ & 95.10  & 106.97 & 10.52 \\
+\hline
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{latency_comparison.pdf}
+\caption{Batch-1 CPU inference latency comparison between PyTorch and ONNX Runtime across raw forward pass and Ultralytics wrapper modes.}
+\label{fig:latency}
+\end{figure}
+
+\subsection{Limitations and Future Work}
+Despite strong held-out test metrics on web-curated imagery, real-world deployment in Fairfield's parks faces two remaining gaps: (1)~nocturnal monochrome IR camera-trap imagery and empty-frame hard negatives are under-represented in the training distribution, and (2)~long-term temporal drift across seasons requires continual curation. Our HITL verification dashboard directly addresses both by capturing rejected background false positives and confirmed field frames for periodic fine-tuning, and future iterations can integrate MegaDetector~\cite{beery2019efficient} blank-frame pre-filtering or BioCLIP~\cite{stevens2024bioclip} taxonomic verification.
