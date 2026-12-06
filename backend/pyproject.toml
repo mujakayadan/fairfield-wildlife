@@ -1,7 +1,7 @@
 [project]
 name = "fairfield-wildlife-backend"
 version = "0.1.0"
-description = "Fairfield Wildlife Surveillance v2 FastAPI backend with ONNX Runtime and Supervision ByteTrack"
+description = "Fairfield Wildlife Surveillance FastAPI backend with ONNX Runtime and Supervision ByteTrack"
 requires-python = ">=3.12"
 dependencies = [
     "aiosqlite>=0.22.1",

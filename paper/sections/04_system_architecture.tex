@@ -1,7 +1,7 @@
-\section{System Architecture (v2)}
+\section{System Architecture}
 \label{sec:architecture}
 
-To replace the fragmented legacy scripts (a Streamlit script with hardcoded confidence thresholds and an Express/MySQL prototype using raw SQL string concatenation and random city generation), \textit{Fairfield Wildlife Surveillance v2} adopts a decoupled three-tier architecture: (1)~an edge-capable inference and tracking engine, (2)~an asynchronous FastAPI + SQLite backend with real-time alerting, and (3)~a Next.js human-in-the-loop (HITL) operator dashboard.
+To replace the fragmented legacy scripts (a Streamlit script with hardcoded confidence thresholds and an Express/MySQL prototype using raw SQL string concatenation and random city generation), \textit{Fairfield Wildlife Surveillance} adopts a decoupled three-tier architecture: (1)~an edge-capable inference and tracking engine, (2)~an asynchronous FastAPI + SQLite backend with real-time alerting, and (3)~a Next.js human-in-the-loop (HITL) operator dashboard.
 
 \subsection{Detection and ByteTrack Event Deduplication}
 Incoming images and video streams are processed by a unified detector abstraction supporting ONNX Runtime (\texttt{best.onnx}) for lightweight CPU deployment and Ultralytics PyTorch (\texttt{model.pt}) as an optional backend. Raw bounding-box predictions are filtered at a user-configurable confidence threshold $\tau_{\text{conf}} \in [0.10, 0.95]$ (default $0.45$, aligned with the validation $F_1$-optimal operating point).

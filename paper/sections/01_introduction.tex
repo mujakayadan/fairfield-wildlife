@@ -12,7 +12,7 @@ An earlier 2023 prototype, the \textit{Fairfield Wildlife Surveillance Agent} (F
     \item \textbf{Prototype System Limitations:} The legacy codebase mixed a Streamlit script with hardcoded confidence thresholds and an Express/MySQL prototype containing raw SQL string concatenation, unimplemented ONNX browser stubs, and randomly generated Iowa city names instead of real monitoring stations.
 \end{enumerate}
 
-To address these shortcomings, we present \textbf{Fairfield Wildlife Surveillance v2}, a complete architectural and methodological overhaul. Our contributions are fourfold:
+To address these shortcomings, we present \textbf{Fairfield Wildlife Surveillance}, a complete architectural and methodological overhaul. Our contributions are fourfold:
 \begin{itemize}
     \item We conduct a transparent audit of the 5,836-image Fairfield Wildlife Detector dataset, quantifying per-split class distributions, bounding-box scale characteristics, and cross-split image duplication/leakage.
     \item We report the first rigorous held-out test-set evaluation ($n=243$) of the trained YOLOv8s detector using standard COCO detection metrics ($\mathrm{mAP}@50$, $\mathrm{mAP}@50{:}95$, per-class precision, recall, and $F_1$), alongside a CPU inference latency benchmark comparing PyTorch and ONNX Runtime.

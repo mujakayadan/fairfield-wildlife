@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Fairfield Wildlife Surveillance v2",
+  title: "Fairfield Wildlife Surveillance",
   description:
     "Automated wildlife detection, ByteTrack deduplication, and human-in-the-loop verification dashboard for Fairfield, IA.",
 };

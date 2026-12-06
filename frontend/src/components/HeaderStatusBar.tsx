@@ -46,9 +46,6 @@ export function HeaderStatusBar({
                 <h1 className="text-base font-semibold tracking-tight text-slate-100 sm:text-lg">
                   Fairfield Wildlife Surveillance
                 </h1>
-                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
-                  v2.0
-                </span>
               </div>
               <p className="text-xs text-slate-400">
                 Jefferson County, IA · Edge-Cloud Detection &amp; Human-in-the-Loop Verification

@@ -1,4 +1,4 @@
-# Fairfield Wildlife Surveillance v2
+# Fairfield Wildlife Surveillance
 
 Automated camera-trap wildlife detection, tracking, and human-in-the-loop verification platform for Fairfield, Iowa (Jefferson County).
 
